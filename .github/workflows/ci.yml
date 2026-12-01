@@ -1,6 +1,8 @@
 # Automatska provera koda na svaki push i Pull Request:
 # lint (ESLint), provera tipova (TypeScript), provera formata (Prettier), unit testovi (Vitest)
 # i build (Next.js). Posao `db` pokreće testove nad pravom bazom, a `e2e` testove u pregledaču.
+# Svi poslovi rade na fiksnoj verziji ubuntu-24.04: ubuntu-latest je prešao na 26.04,
+# za koji Playwright još nema pregledač (greška „Playwright does not support chromium“).
 name: CI
 
 on:
@@ -10,7 +12,7 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,7 +31,7 @@ jobs:
   # migracije i seed.sql, proverava da su generisani TypeScript tipovi ažurni
   # i pušta integracione testove (RLS, RPC funkcije, tabela prelaza statusa).
   db:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -81,7 +83,7 @@ jobs:
   # obaveštenja). Kad test padne, izveštaj sa snimcima ekrana i tragom se čuva
   # kao artefakt „playwright-report“.
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -114,7 +116,7 @@ jobs:
   # Postman kolekcija (postman/) nad pravom aplikacijom i lokalnim Supabase-om:
   # prvo provera da je kolekcija usklađena sa OpenAPI-jem, pa svi pozivi preko newman-a.
   api:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
