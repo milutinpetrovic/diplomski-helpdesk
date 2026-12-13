@@ -18,8 +18,9 @@ test("meni, lista i zahtev na telefonu", async ({ page }) => {
   await page.waitForURL("**/tickets");
   await expectNoHorizontalScroll(page);
 
-  // Korak 2: prva kartica iz liste otvara zahtev.
-  await page.locator("main ul a[href^='/tickets/']").first().click();
+  // Korak 2: prva VIDLJIVA kartica iz liste otvara zahtev. (Next.js posle prelaza
+  // čuva prethodnu stranicu sakrivenu u DOM-u, a i ona ima linkove na zahteve.)
+  await page.locator("main ul a[href^='/tickets/']:visible").first().click();
   await page.waitForURL(/\/tickets\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectNoHorizontalScroll(page);
