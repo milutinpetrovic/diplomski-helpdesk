@@ -34,7 +34,7 @@ Legenda uloga: **G** gost, **C** customer (korisnik), **A** agent, **AD** admin.
 | -------------------------------- | --------------- | -------------------------------------- | ---------------------------------------- | ------------------- |
 | `POST /api/auth/register`        | G               | `{ fullName, email, password }`        | `201`                                    | UC-01               |
 | `POST /api/auth/login`           | G               | `{ email, password }`                  | `200 { profile, session }` + kolačić     | UC-02               |
-| `POST /api/auth/logout`          | C A AD          | —                                      | `204`                                    | UC-05               |
+| `POST /api/auth/logout`          | G C A AD        | —                                      | `204`                                    | UC-05               |
 | `GET /api/auth/google`           | G               | `?next=/dashboard`                     | `302` na Google                          | UC-03               |
 | `GET /api/auth/callback`         | G               | `?code` ili `?token_hash&type`, `next` | `302` na `next`; greška: `/login?error=` | UC-01, UC-03, UC-04 |
 | `POST /api/auth/password/forgot` | G               | `{ email }`                            | `204` (uvek, i ako email ne postoji)     | UC-04               |

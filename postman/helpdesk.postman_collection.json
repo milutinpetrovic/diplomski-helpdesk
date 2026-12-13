@@ -3043,7 +3043,7 @@
                 "logout"
               ]
             },
-            "description": "Odjava\n\nPoništava sesiju kod Supabase-a i briše kolačiće. Uloge: customer, agent, admin."
+            "description": "Odjava\n\nPoništava sesiju kod Supabase-a i briše kolačiće sesije. Uloge: svi; bez važeće sesije ne radi ništa i opet vraća 204 (ponovljena odjava nije greška)."
           },
           "protocolProfileBehavior": {
             "disableCookies": true

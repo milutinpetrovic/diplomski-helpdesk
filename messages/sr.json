@@ -13,7 +13,8 @@
   "common": {
     "appName": "Tehnička podrška",
     "or": "ili",
-    "closeDialog": "Zatvori"
+    "closeDialog": "Zatvori",
+    "loading": "Učitavanje…"
   },
   "home": {
     "title": "Tehnička podrška",
