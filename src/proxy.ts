@@ -47,16 +47,20 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Korak 3: provera korisnika kod Supabase Auth-a; usput se token osvežava ako je istekao.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Korak 3: ko je prijavljen, iz tokena u kolačiću; usput se token osvežava ako je istekao.
+  // getClaims() proverava potpis tokena lokalno (javni ključ projekta, keširan), bez
+  // poziva Supabase Auth serveru, pa je svaka stranica brža za jedan mrežni poziv.
+  // Ovde je to dovoljno jer proxy samo preusmerava; pravu proveru (getUser + profil,
+  // uloga, deaktiviran nalog) i dalje rade stranice (server-session.ts) i API (withApi).
+  // Ako projekat koristi stari simetrični ključ (HS256), getClaims sam poziva getUser().
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const isLoggedIn = Boolean(claimsData?.claims?.sub);
 
   // Korak 4: API rute same proveravaju prijavu (401 u JSON-u), pa se ne preusmeravaju.
   if (request.nextUrl.pathname.startsWith("/api/")) return response;
 
   // Korak 5: preusmerenje stranice po pravilima iz route-access.ts.
-  const target = getAccessRedirect(request.nextUrl, user !== null);
+  const target = getAccessRedirect(request.nextUrl, isLoggedIn);
   if (!target) return response;
   const redirect = NextResponse.redirect(new URL(target, request.url));
   // Osveženi kolačići sesije moraju stići i uz preusmerenje.
