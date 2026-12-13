@@ -1,23 +1,22 @@
 /**
  * Fajl: src/lib/auth/server-session.ts
  * Svrha: ko je prijavljen — za SERVERSKE STRANICE (Server Components i layout-e).
- * API rute za to koriste withApi; stranice koriste ove funkcije, koje rade
- * istu proveru kao AuthGuard (getUser + profil iz baze) i daju ServiceContext
- * za čitanje preko servisa.
+ * API rute za to koriste withApi; stranice koriste ove funkcije, koje pozivaju
+ * ISTU funkciju kao AuthGuard (loadSignedInProfile: getUser + profil iz baze)
+ * i daju ServiceContext za čitanje preko servisa.
  * Koriste ga: src/app/(app)/layout.tsx (zaglavlje i meni), /profile,
  * provera uloge za /admin i /analytics.
- * Povezano sa: auth-guard.ts, ProfileService, proxy.ts (proxy samo preusmerava
+ * Povezano sa: auth-guard.ts (loadSignedInProfile), proxy.ts (proxy samo preusmerava
  * goste; uloga i aktivnost naloga se proveravaju ovde, na serveru).
  */
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import { AuthContext } from "@/lib/auth/auth-context";
+import { loadSignedInProfile, toAuthContext } from "@/lib/auth/auth-guard";
 import { getRealtimePublisher } from "@/lib/realtime";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/validation/profile";
-import { readProfile } from "@/services/profile/profile-service";
 import type { ServiceContext } from "@/services/service-context";
 import type { UserRole } from "@/types/domain";
 
@@ -41,22 +40,20 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | "disabled" |
   // proveru isteka tokena, a Next.js to ne dozvoljava pri unapred pripremljenom prikazu.
   await connection();
 
-  // Korak 1: Supabase klijent iz kolačića sesije.
+  // Korak 1: Supabase klijent iz kolačića sesije (stranice nemaju Bearer token).
   const db = await createServerSupabaseClient();
 
-  // Korak 2: provera tokena kod Supabase Auth servisa (ne verujemo samo kolačiću).
-  const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return null;
+  // Korak 2: zajednička provera prijave, ista kao u API rutama (AuthGuard):
+  // getUser kod Supabase Auth-a + ceo profil jednim upitom.
+  const profile = await loadSignedInProfile({ db, accessToken: null });
+  if (profile === null || profile === "disabled") return profile;
 
-  // Korak 3: ceo profil JEDNIM upitom (ime, email, uloga, jezik). Ranije su se
-  // uloga i ostatak profila čitali u dva upita jedan za drugim; jedan upit manje
-  // = brže otvaranje svake stranice. Deaktiviran nalog ne vidi sopstveni red (RLS).
-  const profile = await readProfile(db, data.user.id);
-  if (!profile) return "disabled";
-
-  // Korak 4: kontekst za servise, isti oblik kao u API rutama (AuthGuard).
-  const auth = new AuthContext(profile.id, profile.role, profile.locale);
-  const ctx: ServiceContext = { db, auth, publisher: getRealtimePublisher(db) };
+  // Korak 3: kontekst za servise, isti oblik kao u API rutama.
+  const ctx: ServiceContext = {
+    db,
+    auth: toAuthContext(profile),
+    publisher: getRealtimePublisher(db),
+  };
   return { ctx, profile };
 });
 
