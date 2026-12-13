@@ -74,7 +74,18 @@
       "confirmPassword": "Repeat password"
     },
     "passwordHint": "At least 8 characters, with at least one letter and one number.",
-    "google": "Continue with Google"
+    "google": "Continue with Google",
+    "demo": {
+      "title": "Demo accounts",
+      "hint": "For demonstration only: a click signs you in with the chosen account.",
+      "accounts": {
+        "admin": "Administrator",
+        "agent": "Agent (Jelena)",
+        "agent2": "Agent (Nikola)",
+        "ana": "Customer (Ana)",
+        "marko": "Customer (Marko)"
+      }
+    }
   },
   "validation": {
     "invalid": "The value is not valid.",

@@ -46,6 +46,8 @@ Lozinka za sve naloge: `Lozinka123!`
 | `ana@helpdesk.test`    | Korisnik      |
 | `marko@helpdesk.test`  | Korisnik      |
 
+**Prijava jednim klikom:** kad je u `.env.local` (ili na Vercel-u) podešeno `DEMO_LOGIN_ENABLED=true`, na stranici `/login` ispod forme stoji okvir **Demo nalozi** sa dugmetom za svaki nalog iz tabele. Klik popuni email i lozinku i odmah prijavi. Bez te promenljive dugmad se ne prikazuju (i lozinka ne stiže u pregledač). Spisak naloga: `src/lib/auth/demo-accounts.ts`.
+
 Seed pravi i **12 demo zahteva** (#1001–#1012) u svim statusima, sa komentarima, internim beleškama agenata, istorijom i jednom ocenom: Ana i Marko imaju po šest zahteva, a rešavaju ih agenti Jelena i Nikola. Zahtev #1004 je rešen i Ana može da ga oceni. `pnpm db:reset` vraća bazu na ove početne podatke.
 
 ### Realni demo podaci za analitiku (`pnpm seed:demo`)

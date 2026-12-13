@@ -63,6 +63,7 @@ Ako je email već registrovan, ispod polja se prikazuje poruka i nalog se ne pra
 
 - **Email i lozinka:** unesite podatke i kliknite **Prijavi se**.
 - **Google nalog:** kliknite **Nastavi sa Google nalogom** i izaberite nalog. Ako već postoji nalog sa istim emailom, Google prijava se vezuje za njega (isti zahtevi i ista uloga), a ne pravi se novi nalog.
+- **Demo nalozi (samo na demo serveru):** ispod dugmeta **Prijavi se** nalazi se okvir **Demo nalozi** sa dugmadima **Administrator**, **Agent (Jelena)**, **Agent (Nikola)**, **Korisnik (Ana)** i **Korisnik (Marko)**. Klik vas odmah prijavljuje tim nalogom, bez kucanja emaila i lozinke.
 
 Ako nalog nije potvrđen ili ga je administrator deaktivirao, prikazuje se odgovarajuća poruka.
 

@@ -4,6 +4,8 @@
  * Parametri adrese:
  *   - ?next=/putanja — kuda posle prijave (postavlja ga proxy.ts kad gost otvori zaštićenu stranicu)
  *   - ?error=KOD — greška iz callback-a (npr. istekao link), prikazuje se prevedena
+ * Demo prijava: kad je DEMO_LOGIN_ENABLED=true, ispod forme su dugmad za demo naloge
+ * (src/lib/auth/demo-accounts.ts); inače se ne prikazuju.
  * Pristup: gost.
  */
 import Link from "next/link";
@@ -13,6 +15,7 @@ import { AuthDivider } from "@/components/auth/AuthDivider";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getDemoAccounts } from "@/lib/auth/demo-accounts";
 import { isErrorCode } from "@/lib/errors/codes";
 import { safeNextPath } from "@/lib/validation/auth";
 
@@ -32,6 +35,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const errorParam = typeof params.error === "string" ? params.error : null;
   const initialError = isErrorCode(errorParam) ? errorParam : null;
 
+  // Korak 2: demo nalozi (prazan spisak ako demo prijava nije uključena).
+  const demoAccounts = getDemoAccounts();
+
   return (
     <Card>
       <CardHeader>
@@ -41,7 +47,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <CardDescription>{t("login.description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <LoginForm next={next} initialError={initialError} />
+        <LoginForm next={next} initialError={initialError} demoAccounts={demoAccounts} />
         <Link
           href="/forgot-password"
           className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline"

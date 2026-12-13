@@ -74,7 +74,18 @@
       "confirmPassword": "Ponovite lozinku"
     },
     "passwordHint": "Najmanje 8 znakova, bar jedno slovo i jedan broj.",
-    "google": "Nastavi sa Google nalogom"
+    "google": "Nastavi sa Google nalogom",
+    "demo": {
+      "title": "Demo nalozi",
+      "hint": "Samo za demonstraciju: klik vas odmah prijavljuje izabranim nalogom.",
+      "accounts": {
+        "admin": "Administrator",
+        "agent": "Agent (Jelena)",
+        "agent2": "Agent (Nikola)",
+        "ana": "Korisnik (Ana)",
+        "marko": "Korisnik (Marko)"
+      }
+    }
   },
   "validation": {
     "invalid": "Vrednost nije ispravna.",
