@@ -10,111 +10,42 @@
  * promenu, istoriju i obaveštenja. Pre RPC poziva servis proverava pravila
  * (StatusTransitionPolicy, TicketAccessPolicy), da bi greška bila jasna;
  * baza iste provere ponavlja kao poslednja linija odbrane.
- * Koriste ga: API rute src/app/api/tickets/** (a u Fazi 5b i serverske stranice).
+ * Pomoćni delovi su u istom folderu: ticket-query.ts (upiti za čitanje:
+ * lista sa filterima, loadVisibleTicket) i ticket-mappers.ts (red iz baze ->
+ * oblik za API). Ovaj fajl sadrži samo tok svake operacije.
+ * Koriste ga: API rute src/app/api/tickets/** i serverske stranice /tickets.
  * Povezano sa: docs/03 (klasa TicketService), docs/06 (rute Zahtevi),
  * supabase/migrations/..._rpc_tickets.sql.
  */
-import { AppError, fromDbError } from "@/lib/errors/app-error";
+import { fromDbError } from "@/lib/errors/app-error";
 import { REALTIME_EVENTS } from "@/lib/realtime/events";
 import type { Paginated } from "@/lib/validation/common";
-import {
-  UNRESOLVED_FILTER,
-  type CreateTicketInput,
-  type Ticket,
-  type TicketDetail,
-  type TicketHistoryEntry,
-  type TicketListItem,
-  type TicketListQuery,
-  type TicketSort,
-  type UpdateTicketInput,
+import type {
+  CreateTicketInput,
+  Ticket,
+  TicketDetail,
+  TicketHistoryEntry,
+  TicketListItem,
+  TicketListQuery,
+  UpdateTicketInput,
 } from "@/lib/validation/tickets";
-import type { TicketRating } from "@/lib/validation/ratings";
 import { StatusTransitionPolicy } from "@/services/policies/status-transitions";
 import { TicketAccessPolicy, type EditableTicketField } from "@/services/policies/ticket-access";
 import type { ServiceContext } from "@/services/service-context";
 import { loadCategories, loadProfileSummaries, pick } from "@/services/shared/lookups";
 import { publishTicketEvent } from "@/services/shared/publish";
-import { parseTicketSearch } from "@/services/tickets/ticket-search";
-import { UNRESOLVED_TICKET_STATUSES, type TicketStatus } from "@/types/domain";
-import type { Database, Json } from "@/types/database";
-
-/** Red tabele tickets, kako ga vraća Supabase. */
-export type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
-
-/** Red tabele ticket_ratings. */
-type RatingRow = Database["public"]["Tables"]["ticket_ratings"]["Row"];
-
-/** Kolone zahteva koje API vraća (bez search_vector, koji služi samo za pretragu). */
-export const TICKET_COLUMNS =
-  "id, number, title, description, status, priority, category_id, created_by, assigned_to, " +
-  "first_response_at, resolved_at, closed_at, created_at, updated_at";
-
-/** Red zahteva bez kolone za pretragu. */
-type TicketColumns = Omit<TicketRow, "search_vector">;
-
-/** Sortiranje iz API-ja -> kolona u bazi i smer. */
-const SORT_COLUMNS: Record<TicketSort, { column: string; ascending: boolean }> = {
-  "-createdAt": { column: "created_at", ascending: false },
-  createdAt: { column: "created_at", ascending: true },
-  "-updatedAt": { column: "updated_at", ascending: false },
-  updatedAt: { column: "updated_at", ascending: true },
-  "-priority": { column: "priority", ascending: false },
-  priority: { column: "priority", ascending: true },
-};
-
-/** Pretvara red zahteva (snake_case) u oblik za API (camelCase). */
-export function toTicket(row: TicketColumns): Ticket {
-  return {
-    id: row.id,
-    number: row.number,
-    title: row.title,
-    description: row.description,
-    status: row.status,
-    priority: row.priority,
-    categoryId: row.category_id,
-    createdBy: row.created_by,
-    assignedTo: row.assigned_to,
-    firstResponseAt: row.first_response_at,
-    resolvedAt: row.resolved_at,
-    closedAt: row.closed_at,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-/** Pretvara red ocene u oblik za API. */
-export function toRating(row: RatingRow): TicketRating {
-  return {
-    id: row.id,
-    ticketId: row.ticket_id,
-    ratedBy: row.rated_by,
-    score: row.score,
-    comment: row.comment,
-    createdAt: row.created_at,
-  };
-}
-
-/** JSON vrednost iz istorije kao objekat (ili null). */
-function asRecord(value: Json | null): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
-}
-
-/**
- * Učitava jedan zahtev koji prijavljeni korisnik sme da vidi.
- * Baca TICKET_NOT_FOUND i kad zahtev ne postoji i kad je tuđ (RLS ga ne
- * vraća), da se ne otkrije da tuđi zahtev postoji.
- * Koriste je i CommentService i RatingService.
- */
-export async function loadVisibleTicket(ctx: ServiceContext, id: string): Promise<Ticket> {
-  const { data, error } = await ctx.db
-    .from("tickets")
-    .select(TICKET_COLUMNS)
-    .eq("id", id)
-    .maybeSingle<TicketColumns>();
-  if (error) throw fromDbError(error);
-  if (!data) throw new AppError("TICKET_NOT_FOUND");
-  return toTicket(data);
-}
+import {
+  HISTORY_COLUMNS,
+  RATING_COLUMNS,
+  historyAssigneeId,
+  toHistoryEntry,
+  toRating,
+  toTicket,
+  toTicketListItem,
+  type TicketColumns,
+} from "@/services/tickets/ticket-mappers";
+import { buildTicketListQuery, loadVisibleTicket } from "@/services/tickets/ticket-query";
+import type { TicketStatus } from "@/types/domain";
 
 /** Servis za zahteve. Uloge: svi prijavljeni; svaka metoda navodi svoja pravila. */
 export class TicketService {
@@ -141,36 +72,9 @@ export class TicketService {
     const { page, pageSize } = query;
     const from = (page - 1) * pageSize;
 
-    // Korak 1: upit sa filterima i ukupnim brojem (count) za paginaciju.
-    let request = this.ctx.db.from("tickets").select(TICKET_COLUMNS, { count: "exact" });
-
-    // Korisnik vidi samo svoje (to garantuje i RLS; ovde je i eksplicitno).
-    if (!this.ctx.auth.isStaff()) request = request.eq("created_by", this.ctx.auth.userId);
-    // Status: jedan status ili „unresolved“ (svi nerešeni, filter sa kontrolnog panela).
-    if (query.status === UNRESOLVED_FILTER) {
-      request = request.in("status", [...UNRESOLVED_TICKET_STATUSES]);
-    } else if (query.status) {
-      request = request.eq("status", query.status);
-    }
-    if (query.priority) request = request.eq("priority", query.priority);
-    if (query.categoryId) request = request.eq("category_id", query.categoryId);
-    if (query.assigneeId === "me") request = request.eq("assigned_to", this.ctx.auth.userId);
-    else if (query.assigneeId === "unassigned") request = request.is("assigned_to", null);
-    else if (query.assigneeId) request = request.eq("assigned_to", query.assigneeId);
-
-    // Korak 2: pretraga (po broju zahteva ili po rečima iz naslova i opisa).
-    const search = parseTicketSearch(query.q);
-    if (search.kind === "number") request = request.eq("number", search.number);
-    if (search.kind === "text") {
-      request = request.textSearch("search_vector", search.tsquery, { config: "simple" });
-    }
-
-    // Korak 3: sortiranje (uz broj zahteva kao drugi kriterijum, da redosled
-    // bude stabilan) i stranica.
-    const sort = SORT_COLUMNS[query.sort];
-    const { data, error, count } = await request
-      .order(sort.column, { ascending: sort.ascending })
-      .order("number", { ascending: false })
+    // Korak 1: upit sa filterima, pretragom i sortiranjem (ticket-query.ts)
+    // i tražena stranica.
+    const { data, error, count } = await buildTicketListQuery(this.ctx, query)
       .range(from, from + pageSize - 1)
       .overrideTypes<TicketColumns[], { merge: false }>();
 
@@ -181,7 +85,7 @@ export class TicketService {
     }
     if (error) throw fromDbError(error);
 
-    // Korak 4: povezani podaci (kategorije i imena) za sve zahteve odjednom.
+    // Korak 2: povezani podaci (kategorije i imena) za sve zahteve odjednom.
     const rows = data ?? [];
     const [categories, people] = await Promise.all([
       loadCategories(
@@ -194,19 +98,8 @@ export class TicketService {
       ),
     ]);
 
-    // Korak 5: oblik za API.
-    const items = rows.map((row) => ({
-      id: row.id,
-      number: row.number,
-      title: row.title,
-      status: row.status,
-      priority: row.priority,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-      category: pick(categories, row.category_id),
-      creator: pick(people, row.created_by),
-      assignee: pick(people, row.assigned_to),
-    }));
+    // Korak 3: oblik za API (ticket-mappers.ts).
+    const items = rows.map((row) => toTicketListItem(row, categories, people));
     return { items, page, pageSize, total: count ?? items.length };
   }
 
@@ -359,33 +252,19 @@ export class TicketService {
     // Korak 2: stavke istorije.
     const { data, error } = await this.ctx.db
       .from("ticket_history")
-      .select("id, actor_id, action, old_value, new_value, created_at")
+      .select(HISTORY_COLUMNS)
       .eq("ticket_id", id)
       .order("created_at", { ascending: true });
     if (error) throw fromDbError(error);
 
     // Korak 3: imena aktera i agenata iz stavki dodele (assigned_to u vrednostima).
-    const assigneeOf = (entry: (typeof data)[number]): string | null => {
-      if (entry.action !== "assigned" && entry.action !== "unassigned") return null;
-      const values = entry.action === "assigned" ? entry.new_value : entry.old_value;
-      const assignedTo = asRecord(values)?.assigned_to;
-      return typeof assignedTo === "string" ? assignedTo : null;
-    };
     const people = await loadProfileSummaries(
       this.ctx.db,
-      data.flatMap((entry) => [entry.actor_id, assigneeOf(entry)]),
+      data.flatMap((entry) => [entry.actor_id, historyAssigneeId(entry)]),
     );
 
-    // Korak 4: oblik za API.
-    return data.map((entry) => ({
-      id: entry.id,
-      action: entry.action,
-      actor: pick(people, entry.actor_id),
-      assignee: pick(people, assigneeOf(entry)),
-      oldValue: asRecord(entry.old_value),
-      newValue: asRecord(entry.new_value),
-      createdAt: entry.created_at,
-    }));
+    // Korak 4: oblik za API (ticket-mappers.ts).
+    return data.map((entry) => toHistoryEntry(entry, people));
   }
 
   /**
@@ -399,7 +278,7 @@ export class TicketService {
       loadProfileSummaries(this.ctx.db, [ticket.createdBy, ticket.assignedTo]),
       this.ctx.db
         .from("ticket_ratings")
-        .select("id, ticket_id, rated_by, score, comment, created_at")
+        .select(RATING_COLUMNS)
         .eq("ticket_id", ticket.id)
         .maybeSingle(),
     ]);

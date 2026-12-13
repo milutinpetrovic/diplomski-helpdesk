@@ -13,7 +13,8 @@ import type { RateTicketInput, TicketRating } from "@/lib/validation/ratings";
 import { TicketAccessPolicy } from "@/services/policies/ticket-access";
 import type { ServiceContext } from "@/services/service-context";
 import { publishTicketEvent } from "@/services/shared/publish";
-import { loadVisibleTicket, toRating } from "@/services/tickets/ticket-service";
+import { toRating } from "@/services/tickets/ticket-mappers";
+import { loadVisibleTicket } from "@/services/tickets/ticket-query";
 import type { Database } from "@/types/database";
 
 /** Red tabele ticket_ratings. */

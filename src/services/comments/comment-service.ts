@@ -18,7 +18,7 @@ import { TicketAccessPolicy } from "@/services/policies/ticket-access";
 import type { ServiceContext } from "@/services/service-context";
 import { loadProfileSummaries, pick } from "@/services/shared/lookups";
 import { publishTicketEvent } from "@/services/shared/publish";
-import { loadVisibleTicket } from "@/services/tickets/ticket-service";
+import { loadVisibleTicket } from "@/services/tickets/ticket-query";
 import type { Database } from "@/types/database";
 
 /** Red tabele ticket_comments. */
