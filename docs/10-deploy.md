@@ -127,7 +127,7 @@ Ovo je jedini dodatni servis u odnosu na plan; ako se preskoči, sve ostalo radi
    `SUPABASE_SERVICE_ROLE_KEY` se **ne** dodaje: aplikacija ga ne koristi (sva prava proverava baza preko RLS-a).
 
 5. Kliknite **Deploy** (2–3 minuta). Na kraju Vercel prikaže `<app-url>`.
-6. **Settings → Functions → Function Region:** izabrati **Frankfurt, Germany (fra1)**, isti region kao baza (manje kašnjenje), pa **Deployments → … → Redeploy**.
+6. **Settings → Functions → Function Region:** izabrati region **isti kao baza** (manje kašnjenje): baza u Frankfurtu (`eu-central-1`) → **Frankfurt, Germany (fra1)**; baza u Irskoj (`eu-west-1`) → **Dublin, Ireland (dub1)**. Region baze piše u Supabase-u pod **Project Settings → General**, pa **Deployments → … → Redeploy**.
 
 Promenljive sa `NEXT_PUBLIC_` se ugrađuju u kod pri build-u: posle svake izmene promenljive potreban je **Redeploy**.
 
@@ -180,7 +180,7 @@ Kolekcija pravi nov zahtev, nalog i kategoriju pri svakom pokretanju (detalji u 
 | Prijava demo naloga: „Pogrešan email ili lozinka“           | `seed.sql` nije pokrenut (korak 2).                                                                                     |
 | Analitika prazna za poslednjih 30 dana                      | Demo podaci su stari; ponovo pokrenuti `seed:demo` (korak 3).                                                           |
 | Zvonce se ne osvežava samo                                  | Proveriti `NEXT_PUBLIC_REALTIME_PROVIDER=supabase`; u Supabase-u **Realtime** mora biti uključen (podrazumevano jeste). |
-| Spore stranice                                              | Region funkcija na Vercel-u nije Frankfurt (5.6).                                                                       |
+| Spore stranice                                              | Region funkcija na Vercel-u nije isti kao region baze (5.6).                                                            |
 
 ## 9. Bezbednost demo okruženja
 
