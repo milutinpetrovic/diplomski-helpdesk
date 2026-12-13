@@ -95,11 +95,11 @@ registry.registerPath({
   path: "/api/auth/logout",
   tags: ["Auth"],
   summary: "Odjava",
-  description: "Poništava sesiju kod Supabase-a i briše kolačiće. Uloge: customer, agent, admin.",
-  security: [{ [bearerAuth.name]: [] }],
+  description:
+    "Poništava sesiju kod Supabase-a i briše kolačiće sesije. Uloge: svi; bez važeće sesije ne radi ništa i opet vraća 204 (ponovljena odjava nije greška).",
+  security: [{ [bearerAuth.name]: [] }, {}],
   responses: {
-    204: { description: "Korisnik je odjavljen." },
-    ...errorResponses([401]),
+    204: { description: "Korisnik je odjavljen (ili već nije bio prijavljen)." },
   },
 });
 

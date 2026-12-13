@@ -49,6 +49,20 @@ export async function createServerSupabaseClient(): Promise<DbClient> {
 }
 
 /**
+ * Briše sve Supabase kolačiće sesije (nazivi počinju sa `sb-`, npr.
+ * `sb-<ref>-auth-token` i njegovi delovi `.0`, `.1`).
+ * Koristi ga: POST /api/auth/logout, da odjava uspe i kad Supabase signOut
+ * javi grešku (tada biblioteka sama ne briše kolačiće).
+ * Radi samo u API ruti (Route Handler), gde je upis kolačića dozvoljen.
+ */
+export async function clearSessionCookies(): Promise<void> {
+  const cookieStore = await cookies();
+  for (const { name } of cookieStore.getAll()) {
+    if (name.startsWith("sb-")) cookieStore.delete(name);
+  }
+}
+
+/**
  * Klijent za poziv sa `Authorization: Bearer <JWT>` (Swagger "Authorize", Postman).
  * Token se šalje uz svaki upit, pa baza zna ko je korisnik (auth.uid()).
  */

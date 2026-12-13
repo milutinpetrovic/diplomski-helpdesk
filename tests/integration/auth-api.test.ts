@@ -213,6 +213,13 @@ describe("registracija, potvrda emaila, prijava, reset lozinke i odjava (nov nal
     const me = await call(getMe, "/api/me", { method: "GET" });
     expect(me.status).toBe(401);
   });
+
+  it("ponovljena odjava bez sesije nije greška (204), pa dugme Odjava uvek radi", async () => {
+    // Posle prethodnog testa sesije više nema (kolačići su obrisani).
+    expect(hasSessionCookie()).toBe(false);
+    const response = await call(logout, "/api/auth/logout");
+    expect(response.status).toBe(204);
+  });
 });
 
 describe("prijava i profil demo naloga", () => {

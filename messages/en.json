@@ -13,7 +13,8 @@
   "common": {
     "appName": "Technical Support",
     "or": "or",
-    "closeDialog": "Close"
+    "closeDialog": "Close",
+    "loading": "Loading…"
   },
   "home": {
     "title": "Technical Support",
