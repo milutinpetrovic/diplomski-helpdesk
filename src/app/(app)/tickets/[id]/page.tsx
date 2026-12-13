@@ -9,20 +9,20 @@
  * kroz API (klijentske komponente), pa se stranica osveži (router.refresh).
  * Pristup: customer (samo svoj zahtev), agent, admin. Zahtev koji ne postoji
  * ili nije dostupan prikazuje stranicu „Zahtev nije pronađen“ (not-found.tsx).
+ * Delovi stranice su komponente u src/components/tickets/: TicketHeader,
+ * TicketActions, TicketComments, TicketRatingCard, TicketDetailsCard, TicketHistory;
+ * ovaj fajl učitava podatke i raspoređuje delove.
  * Povezano sa: TicketService, CommentService, UserAdminService, CategoryService.
  */
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
-import { RatingForm } from "@/components/tickets/RatingForm";
-import { RatingStars } from "@/components/tickets/RatingStars";
 import { TicketActions } from "@/components/tickets/TicketActions";
-import { TicketPriorityBadge, TicketStatusBadge } from "@/components/tickets/TicketBadges";
 import { TicketComments } from "@/components/tickets/TicketComments";
+import { TicketDetailsCard } from "@/components/tickets/TicketDetailsCard";
+import { TicketHeader } from "@/components/tickets/TicketHeader";
 import { TicketHistory } from "@/components/tickets/TicketHistory";
-import { categoryName } from "@/components/tickets/ticket-labels";
+import { TicketRatingCard } from "@/components/tickets/TicketRatingCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketLiveRefresh } from "@/components/notifications/LiveRefresh";
 import { requireCurrentUser, type CurrentUser } from "@/lib/auth/server-session";
@@ -61,8 +61,6 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[id]">)
   const user = await requireCurrentUser();
   const { ctx, profile } = user;
   const t = await getTranslations();
-  const format = await getFormatter();
-  const locale = await getLocale();
 
   // Korak 1: zahtev (sa dozvolama za prijavljenog korisnika).
   const ticket = await loadTicket(user, (await params).id);
@@ -80,45 +78,12 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[id]">)
       : Promise.resolve([]),
   ]);
 
-  /** Datum i vreme za prikaz. */
-  const formatDate = (value: string) =>
-    format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
-
-  // Podaci o zahtevu za bočni deo (ime: vrednost).
-  const details: [string, string][] = [
-    [t("tickets.detail.creator"), ticket.creator?.fullName ?? "—"],
-    [t("tickets.detail.assignee"), ticket.assignee?.fullName ?? t("tickets.list.unassigned")],
-    [
-      t("tickets.detail.category"),
-      categoryName(ticket.category, locale) ?? t("tickets.list.noCategory"),
-    ],
-    [t("tickets.detail.createdAt"), formatDate(ticket.createdAt)],
-    [t("tickets.detail.updatedAt"), formatDate(ticket.updatedAt)],
-  ];
-  if (ticket.resolvedAt)
-    details.push([t("tickets.detail.resolvedAt"), formatDate(ticket.resolvedAt)]);
-  if (ticket.closedAt) details.push([t("tickets.detail.closedAt"), formatDate(ticket.closedAt)]);
-
   return (
     <>
       {/* Real-time: komentari, status i dodela drugih se vide bez reload-a (FZ-13). */}
       <TicketLiveRefresh ticketId={ticket.id} userId={profile.id} />
-      {/* Povratak na listu i zaglavlje zahteva. */}
-      <Link
-        href="/tickets"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("tickets.detail.back")}
-      </Link>
-      <div className="mb-6 flex flex-col gap-2">
-        <p className="font-mono text-sm text-muted-foreground">#{ticket.number}</p>
-        <h1 className="text-2xl font-semibold tracking-tight break-words">{ticket.title}</h1>
-        <div className="flex flex-wrap gap-2">
-          <TicketStatusBadge status={ticket.status} />
-          <TicketPriorityBadge priority={ticket.priority} />
-        </div>
-      </div>
+      {/* Povratak na listu i zaglavlje zahteva (broj, naslov, status, prioritet). */}
+      <TicketHeader ticket={ticket} />
 
       {/*
         Raspored: na računaru dve kolone (sadržaj levo; akcije, ocena, podaci i
@@ -163,41 +128,9 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[id]">)
 
         <aside className="flex flex-col gap-6 lg:col-start-2 lg:row-start-2">
           {/* Ocena: forma za vlasnika rešenog zahteva, ili već data ocena. */}
-          {ticket.permissions.canRate || ticket.rating ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <h2>{t("tickets.rating.title")}</h2>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {ticket.rating ? (
-                  <RatingStars rating={ticket.rating} />
-                ) : (
-                  <RatingForm ticketId={ticket.id} />
-                )}
-              </CardContent>
-            </Card>
-          ) : null}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>{t("tickets.detail.details")}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                {details.map(([name, value]) => (
-                  <div key={name} className="contents">
-                    <dt className="text-muted-foreground">{name}</dt>
-                    <dd className="break-words">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </CardContent>
-          </Card>
-
+          <TicketRatingCard ticket={ticket} />
+          {/* Podnosilac, agent, kategorija i datumi. */}
+          <TicketDetailsCard ticket={ticket} />
           <TicketHistory entries={history} categories={categories} />
         </aside>
       </div>
