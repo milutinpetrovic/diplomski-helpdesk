@@ -191,7 +191,7 @@ Kolekcija `postman/helpdesk.postman_collection.json` poziva API isto kao spoljni
 | 7. Administracija  | pretraga i izmena naloga; nova kategorija i njena deaktivacija                                                                                                 | korisnik `FORBIDDEN`, izmena sopstvenog naloga `CANNOT_MODIFY_SELF`, ista oznaka `CATEGORY_SLUG_TAKEN`                                                                                              |
 | 8. Sistem i odjava | OpenAPI specifikacija; odjava sa posebnom prijavom (da ne poništi tokene ostalih poziva)                                                                       | —                                                                                                                                                                                                   |
 
-Ukupno 57 poziva za svih 34 API operacija (30 putanja). Kolekcija pravi nov zahtev, novog korisnika i novu (pa deaktiviranu) kategoriju pri svakom pokretanju, zato se ne pokreće nad produkcijom. Okruženja: `postman/local.postman_environment.json` (http://localhost:3000) i `postman/demo.postman_environment.json` (adresa demo servera, upisuje se posle deploy-a).
+Ukupno 57 poziva za svih 34 API operacija (30 putanja). Kolekcija pravi nov zahtev, novog korisnika i novu (pa deaktiviranu) kategoriju pri svakom pokretanju, zato se ne pokreće nad produkcijom. Okruženja: `postman/local.postman_environment.json` (http://localhost:3000) i `postman/demo.postman_environment.json` (https://diplomski-helpdesk.vercel.app).
 
 ## 7. Responzivnost i pristupačnost (Faza 10)
 

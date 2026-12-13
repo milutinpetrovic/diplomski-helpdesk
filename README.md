@@ -32,7 +32,7 @@ Emailovi (potvrda naloga, nova lozinka) se lokalno ne šalju stvarno, nego se vi
 
 ## Demo na internetu
 
-Adresa demo servera: _upisuje se posle prvog postavljanja_. Postavljanje na Vercel + Supabase cloud, korak po korak: [`docs/10-deploy.md`](docs/10-deploy.md). Demo nalozi ispod važe i tamo.
+Adresa demo servera: **https://diplomski-helpdesk.vercel.app** (prijava jednim klikom preko dugmadi „Demo nalozi“ na `/login`; Swagger: https://diplomski-helpdesk.vercel.app/api-docs). Postavljanje na Vercel + Supabase cloud, korak po korak: [`docs/10-deploy.md`](docs/10-deploy.md). Demo nalozi ispod važe i tamo.
 
 ## Demo nalozi (iz `supabase/seed.sql`, lokalno i na demo serveru)
 
