@@ -50,3 +50,25 @@ test("odjava i zaštita stranica", async ({ page }) => {
   await page.goto("/tickets");
   await expect(page).toHaveURL(/\/login\?next=%2Ftickets/);
 });
+
+test("demo nalozi: prijava jednim klikom za svaku ulogu", async ({ page }) => {
+  // Dugmad postoje samo uz DEMO_LOGIN_ENABLED=true (uključeno u CI-u, posao e2e).
+  const cases = [
+    { button: "Administrator", name: ACCOUNTS.admin.name, adminMenu: 1 },
+    { button: "Agent (Jelena)", name: ACCOUNTS.agent.name, adminMenu: 0 },
+    { button: "Korisnik (Marko)", name: ACCOUNTS.customer.name, adminMenu: 0 },
+  ];
+  for (const { button, name, adminMenu } of cases) {
+    // Korak 1: klik na demo dugme, bez kucanja emaila i lozinke.
+    await page.goto("/login");
+    await page.getByRole("button", { name: button }).click();
+    // Korak 2: odmah se stiže na panel izabranog naloga.
+    await page.waitForURL("**/dashboard");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+    // Korak 3: uloga je prava (samo admin vidi „Korisnici“ u meniju).
+    await expect(page.getByRole("link", { name: "Korisnici" })).toHaveCount(adminMenu);
+    // Korak 4: odjava pre sledećeg naloga.
+    await page.getByRole("button", { name: "Odjava" }).click();
+    await page.waitForURL(/\/login/);
+  }
+});

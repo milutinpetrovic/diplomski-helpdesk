@@ -101,6 +101,8 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> "$GITHUB_ENV"
+          # Dugmad za demo prijavu na /login (proverava ih tests/e2e/auth.spec.ts).
+          echo "DEMO_LOGIN_ENABLED=true" >> "$GITHUB_ENV"
       - run: pnpm seed:demo
       - run: pnpm build
       # Pregledač Chromium za Playwright (sa sistemskim bibliotekama).

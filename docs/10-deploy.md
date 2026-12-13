@@ -120,6 +120,9 @@ Ovo je jedini dodatni servis u odnosu na plan; ako se preskoči, sve ostalo radi
    | `NEXT_PUBLIC_SITE_URL`          | `<app-url>`              |
    | `NEXT_PUBLIC_REALTIME_PROVIDER` | `supabase`               |
    | `SWAGGER_ENABLED`               | `true`                   |
+   | `DEMO_LOGIN_ENABLED`            | `true`                   |
+
+   `DEMO_LOGIN_ENABLED=true` prikazuje na `/login` dugmad za prijavu jednim klikom (demo nalozi iz `seed.sql`). Na javnom demou to znači da svako sa linkom može da uđe i kao admin; ako neko izmeni podatke, admin ih ispravi u aplikaciji (npr. ponovo aktivira nalog), a `seed:demo` (sekcija 3) ponovo pravi demo zahteve za analitiku. Za ozbiljnu upotrebu promenljiva se briše (pa **Redeploy**).
 
    `SUPABASE_SERVICE_ROLE_KEY` se **ne** dodaje: aplikacija ga ne koristi (sva prava proverava baza preko RLS-a).
 

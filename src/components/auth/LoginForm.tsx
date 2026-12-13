@@ -4,7 +4,10 @@
  * Tok: Zod provera u formi (loginSchema) -> POST /api/auth/login (ApiClient)
  * -> uspeh: prelazak na stranicu iz ?next (podrazumevano /dashboard);
  * greška: prevedena poruka iznad dugmeta (npr. „Pogrešan email ili lozinka“).
- * Povezano sa: src/app/api/auth/login/route.ts, src/lib/validation/auth.ts.
+ * Demo prijava: ako stranica prosledi demo naloge, ispod dugmeta su dugmad
+ * (DemoLoginButtons) koja popune polja i odmah pošalju formu istim tokom.
+ * Povezano sa: src/app/api/auth/login/route.ts, src/lib/validation/auth.ts,
+ * src/lib/auth/demo-accounts.ts.
  */
 "use client";
 
@@ -14,26 +17,31 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { DemoLoginButtons } from "@/components/auth/DemoLoginButtons";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { FormField } from "@/components/forms/FormField";
 import { applyApiError } from "@/components/forms/apply-api-error";
 import { Button } from "@/components/ui/button";
 import { useApiClient } from "@/hooks/use-api-client";
+import type { DemoAccount } from "@/lib/auth/demo-accounts";
 import type { ErrorCode } from "@/lib/errors/codes";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
 /**
  * Forma za prijavu.
  * Ulaz: next — kuda posle prijave; initialError — kod greške iz linka
- * (npr. /login?error=AUTH_CALLBACK_FAILED posle neuspele Google prijave).
+ * (npr. /login?error=AUTH_CALLBACK_FAILED posle neuspele Google prijave);
+ * demoAccounts — demo nalozi za prijavu jednim klikom (prazno = bez demo dugmadi).
  * Uloge: gost.
  */
 export function LoginForm({
   next,
   initialError,
+  demoAccounts = [],
 }: {
   next: string;
   initialError: ErrorCode | null;
+  demoAccounts?: readonly DemoAccount[];
 }) {
   const t = useTranslations("auth");
   const tErrors = useTranslations("errors");
@@ -46,6 +54,7 @@ export function LoginForm({
     register,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -65,6 +74,18 @@ export function LoginForm({
       // Korak 3: greška ispod polja ili iznad dugmeta.
       setFormError(applyApiError(error, setError, ["email", "password"]));
     }
+  }
+
+  /**
+   * Demo prijava: upiše email i lozinku izabranog naloga u polja (vide se u formi)
+   * i odmah pošalje formu — ista Zod provera i isti API poziv kao ručna prijava.
+   */
+  function loginAsDemo(account: DemoAccount) {
+    // Korak 1: popunjavanje polja (kao da je korisnik ukucao).
+    setValue("email", account.email, { shouldValidate: true });
+    setValue("password", account.password, { shouldValidate: true });
+    // Korak 2: slanje forme kroz handleSubmit (validacija -> onSubmit).
+    void handleSubmit(onSubmit)();
   }
 
   return (
@@ -89,6 +110,10 @@ export function LoginForm({
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {t("login.submit")}
       </Button>
+      {/* Demo nalozi: samo kad su uključeni (DEMO_LOGIN_ENABLED=true). */}
+      {demoAccounts.length > 0 ? (
+        <DemoLoginButtons accounts={demoAccounts} onSelect={loginAsDemo} disabled={isSubmitting} />
+      ) : null}
     </form>
   );
 }
